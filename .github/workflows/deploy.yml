@@ -1,0 +1,55 @@
+name: Super-35
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: bash -n deploy/release.sh && bash deploy/verify.sh
+
+  deploy:
+    needs: verify
+    if: github.repository == 'mmbogdanov/super-35' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: super35-production
+      cancel-in-progress: false
+    steps:
+      - name: Activate verified commit
+        env:
+          DEPLOY_KEY: ${{ secrets.SUPER35_DEPLOY_KEY }}
+          HOST_KEY: ${{ secrets.SUPER35_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$dir/key"
+          printf '%s\n' "$HOST_KEY" > "$dir/known_hosts"
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+            -i "$dir/key" super35-deploy@super-35.ru "$GITHUB_SHA"
+      - name: Check public website
+        run: |
+          for path in / /admin/login/ /static/styles/style.css; do
+            code=$(curl -sS --retry 3 --max-time 15 -o /dev/null -w '%{http_code}' "https://super-35.ru$path")
+            test "$code" = 200
+          done

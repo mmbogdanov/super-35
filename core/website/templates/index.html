@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% load portfolio %}
+
+{% block button %}
+<button class="scroll-button" id="scrollButton">
+    О нас
+    <span class="arrow">▼</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<section class="contact_us" tabindex="0" role="button" aria-expanded="false">
+	<p>Свяжитесь с нами&nbsp;&nbsp;<i class="fas fa-level-down-alt"></i></p>
+	<p>Назад&nbsp;&nbsp;<i class="fas fa-level-up-alt"></i></p>
+</section>
+<section class="about_us">
+	<p><b>СУПЕР-<i>35</i></b>&nbsp;&nbsp;это&nbsp;&nbsp;<span class="typed-text"></span><span class="cursor">&nbsp;</span></p>
+	<section class="contacts">
+		<a href="mailto:video@s35media.ru">
+			<i class="fas fa-envelope"></i>
+			<b>Почта</b>
+			<p>video@s35media.ru</p>
+		</a>
+		<a href="https://vk.com/super35prod" target="_blank">
+			<i class="fab fa-vk"></i>
+			<b>ВК</b>
+			<p>vk.com/super35prod</p>
+		</a>
+		<a href="https://clck.ru/3CEYST" target="_blank">
+			<i class="fas fa-shopping-cart"></i>
+			<b>Авито</b>
+			<p>clck.ru/3CEYST</p>
+		</a>
+	</section>
+</section>
+<section class="banners">
+	<!-- Презентационный ролик -->
+	{% if showreel_url %}
+    <article style="aspect-ratio: 100 / 32.77">
+        <iframe src="{{ showreel_url }}" title="Шоурил Супер-35"
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+            allowfullscreen style="border: 0; width: 100%; height: 100%;"></iframe>
+    </article>
+    {% elif showreel.video %}
+    <video {% if showreel.preview %}poster="{{ showreel.preview|optimized:1920 }}"{% endif %}
+           src="{{ showreel.video.url }}" muted autoplay loop playsinline controls class="showreel"></video>
+    {% endif %}
+    {% for work in works %}
+    <a href="{% url 'work' work.pk %}" class="banner" aria-label="{{ work.title|default:work.name }}">
+        {% if work.background %}
+        <img src="{{ work.background|optimized:1920 }}" srcset="{{ work.background|optimized:800 }} 800w, {{ work.background|optimized:1920 }} 1920w"
+             {% if not forloop.first %}loading="lazy"{% endif %} decoding="async" alt="" class="banner_background">
+        {% endif %}
+        {% if work.foreground %}
+        <img src="{{ work.foreground|optimized:1920 }}" srcset="{{ work.foreground|optimized:800 }} 800w, {{ work.foreground|optimized:1920 }} 1920w"
+             {% if not forloop.first %}loading="lazy"{% endif %} decoding="async" alt="" class="banner_foreground">
+        {% endif %}
+    </a>
+    {% endfor %}
+</section>
+<footer>
+	<!-- О нас -->
+	<h2>О нас</h2>
+	<section class="info">
+		<article class="phrase">
+			<p>Профессиональная видеосъемка командой «СУПЕР-35» в Великом Новгороде — это креативный подход, качество и кинематографичная картинка</p>
+		</article>
+		<article class="phrase">
+			<p>Мы создаем видео, которое рассказывает историю и производит впечатление: музыкальные клипы, реклама, художественное кино, подкасты, reels и многое другое</p>
+		</article>
+		<article class="phrase">
+			<p>Снимаем на профессиональное оборудование, обеспечиваем высококачественный монтаж и подходим к каждому проекту с оригинальными идеями</p>
+		</article>
+		<article class="phrase">
+			<p>Доверьтесь нашей команде, и мы превратим вашу задумку в яркое видео, которое привлечет внимание и станет настоящим активом для вашего бренда</p>
+		</article>
+		<a class="prev" onclick="plusSlides(-1)">&#8249;</a>
+		<a class="next" onclick="plusSlides(1)">&#8250;</a>
+	</section>
+	<article class="dots">
+		<span class="dot" onclick="currentSlide(1)"></span>
+		<span class="dot" onclick="currentSlide(2)"></span>
+		<span class="dot" onclick="currentSlide(3)"></span>
+		<span class="dot" onclick="currentSlide(4)"></span>
+	</article>
+	<script>
+	var slideIndex = 1;
+	showSlides(slideIndex);
+
+	function plusSlides(n) {
+		showSlides(slideIndex += n);
+	}
+
+	function currentSlide(n) {
+		showSlides(slideIndex = n);
+	}
+
+	function showSlides(n) {
+	var i;
+	var slides = document.getElementsByClassName("phrase");
+	var dots = document.getElementsByClassName("dot");
+	if (n > slides.length) {slideIndex = 1}
+	if (n < 1) {slideIndex = slides.length}
+	for (i = 0; i < slides.length; i++) {
+		slides[i].style.display = "none";
+	}
+	for (i = 0; i < dots.length; i++) {
+		dots[i].className = dots[i].className.replace(" active", "");
+	}
+	slides[slideIndex-1].style.display = "block";
+	dots[slideIndex-1].className += " active";
+	}
+	</script>
+	<h3>Наши контакты</h3>
+	<section class="contacts">
+		<article class="links">
+			<a href="mailto:video@s35media.ru" id="contacts_email">
+				<i class="fas fa-envelope"></i>
+				<p>video@s35media.ru</p>
+			</a>
+			<a href="https://vk.com/super35prod" id="contacts_vk">
+				<i class="fab fa-vk"></i>
+				<p>vk.com/super35prod</p>
+			</a>
+			<a href="https://clck.ru/3CEYST" id="contacts_avito">
+				<i class="fas fa-shopping-cart"></i>
+				<p>clck.ru/3CEYST</p>
+			</a>
+		</article>
+		</section>
+</footer>
+<script>
+const contactUs = document.querySelector(".contact_us");
+const aboutUs = document.querySelector(".about_us")
+const typedTextSpan = document.querySelector(".typed-text");
+const cursorSpan = document.querySelector(".cursor");
+
+const textArray = ["кино", "клипы", "видеосъёмки", "монтаж", "оборудование", "качество", "реклама"];
+const typingDelay = 200;
+const erasingDelay = 100;
+const newTextDelay = 2000;
+let textArrayIndex = 0;
+let charIndex = 0;
+
+function type() {
+  if (charIndex < textArray[textArrayIndex].length) {
+    if(!cursorSpan.classList.contains("typing")) cursorSpan.classList.add("typing");
+    typedTextSpan.textContent += textArray[textArrayIndex].charAt(charIndex);
+    charIndex++;
+    setTimeout(type, typingDelay);
+  }
+  else {
+    cursorSpan.classList.remove("typing");
+    setTimeout(erase, newTextDelay);
+  }
+}
+
+function erase() {
+  if (charIndex > 0) {
+    if(!cursorSpan.classList.contains("typing")) cursorSpan.classList.add("typing");
+    typedTextSpan.textContent = textArray[textArrayIndex].substring(0, charIndex-1);
+    charIndex--;
+    setTimeout(erase, erasingDelay);
+  }
+  else {
+    cursorSpan.classList.remove("typing");
+    textArrayIndex++;
+    if(textArrayIndex>=textArray.length) textArrayIndex=0;
+    setTimeout(type, typingDelay + 1100);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  if(textArray.length) setTimeout(type, newTextDelay + 250);
+});
+contactUs.addEventListener("click", function() {
+    contactUs.setAttribute("aria-expanded", contactUs.classList.toggle("active"));
+    aboutUs.classList.toggle("active");
+});
+contactUs.addEventListener("keydown", event => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    contactUs.click();
+  }
+});
+
+const scrollButton = document.getElementById('scrollButton');
+const footer = document.querySelector('footer');
+let goUp;
+function updateScrollButton() {
+    const visible = window.scrollY > 0 && footer.getBoundingClientRect().top < innerHeight;
+    if (visible === goUp) return;
+    goUp = visible;
+    scrollButton.innerHTML = goUp ? 'Наверх <span class="arrow">▲</span>' : 'О нас <span class="arrow">▼</span>';
+}
+scrollButton.addEventListener('click', () => {
+    if (goUp) window.scrollTo({top: 0, behavior: 'smooth'});
+    else footer.scrollIntoView({behavior: 'smooth'});
+});
+window.addEventListener('scroll', updateScrollButton, {passive: true});
+window.addEventListener('resize', updateScrollButton);
+updateScrollButton();
+</script>
+{% endblock %}

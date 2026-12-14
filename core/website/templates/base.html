@@ -1,0 +1,73 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Супер-35 — видеосъёмка в Великом Новгороде{% endblock %}</title>
+    <!-- Favicon -->
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/favicon-16x16.png' %}">
+    <link rel="manifest" href="{% static 'images/site.webmanifest' %}">
+    <link rel="mask-icon" href="{% static 'images/safari-pinned-tab.svg' %}" color="#5bbad5">
+    <meta name="msapplication-TileColor" content="#000000">
+    <meta name="theme-color" content="#ffffff">
+    <!-- Стили -->
+    <link rel="stylesheet" href="{% static 'styles/style.css' %}">
+    <!-- Иконки -->
+    <link rel="stylesheet" href="{% static 'fontawesome_5/css/all.min.css' %}">
+    {% block styles %}{% endblock %}
+    <style>
+        :focus-visible { outline: 2px solid #ffc467; outline-offset: -2px; }
+        header .logo { max-width: 80vw; height: auto; }
+        main .work { overflow-wrap: anywhere; }
+        main .banners { grid-template-columns: minmax(0, 1fr); }
+        main .banners > * { min-width: 0; width: 100%; }
+        main .banners iframe { display: block; }
+        main .banners .banner { aspect-ratio: 2560 / 650; display: block; }
+        main .banners .banner img { display: block; }
+    </style>
+</head>
+<body>
+<!-- Шапка -->
+<header>
+    <a href="mailto:video@s35media.ru" id="email" class="email">video@s35media.ru</a>
+    <img src="{% static 'images/logo_light.png' %}" alt="Супер-35" class="logo">
+    <article class="social">
+        <a href="https://vk.com/super35prod" target="_blank" rel="noopener" aria-label="ВКонтакте" class="link"><i class="fab fa-vk"></i></a>
+        <a href="https://www.instagram.com/super35.media" target="_blank" rel="noopener" aria-label="Instagram" class="link"><i class="fab fa-instagram"></i></a>
+        <a href="https://youtube.com/@prod.super-35" target="_blank" rel="noopener" aria-label="YouTube" class="link"><i class="fab fa-youtube"></i></a>
+        <a href="https://t.me/prod52HW" target="_blank" rel="noopener" aria-label="Telegram" class="link"><i class="fa fa-paper-plane"></i></a>
+        {% block button %}{% endblock %}
+    </article>
+</header>
+<main>
+<!-- Основной контент -->
+{% block content %}
+{% endblock %}
+<div id="copy-status" role="status" style="position:fixed;top:12px;right:12px;z-index:200;background:#ffc467;color:#111;line-height:3;padding:0 12px"></div>
+<script>
+let copyTimeout;
+document.querySelectorAll('#email, .links a').forEach(link => {
+    link.addEventListener('click', async event => {
+        if (!navigator.clipboard || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        const email = link.protocol === 'mailto:';
+        try {
+            await navigator.clipboard.writeText(email ? link.href.slice(7) : link.href);
+        } catch {
+            window.location.href = link.href;
+            return;
+        }
+        const text = email ? "Электронный адрес скопирован" : "Ссылка скопирована";
+        const status = document.getElementById('copy-status');
+        status.textContent = text;
+        clearTimeout(copyTimeout);
+        copyTimeout = setTimeout(() => { status.textContent = ''; }, 3000);
+    });
+});
+</script>
+</main>
+</body>
+</html>

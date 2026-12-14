@@ -1,0 +1,7 @@
+Django==5.2.20
+django-admin-sortable2==2.4
+Pillow==13.0.0
+asgiref==3.13.0
+sqlparse==0.6.1
+gunicorn==27.0.1; sys_platform == "linux"
+django-fontawesome-5==1.0.18

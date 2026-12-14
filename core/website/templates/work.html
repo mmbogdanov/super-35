@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% load portfolio %}
+{% block title %}{{ work.title|default:work.name }} — Супер-35{% endblock %}
+{% block styles %}
+{% if highlights %}
+    <!-- Swiper -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
+    <!-- lightGallery -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lightgallery/2.8.1/css/lightgallery-bundle.min.css" integrity="sha512-fXavT4uA4L0uTUFHC275D7zd751ohbSuD6VUMc5JysWfmR+NxTI3w7etE7N9hjTETcoh0w0V+24Cel4xXnqvCg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="work">
+    <a href="{% url 'index' %}"><i class="fas fa-arrow-left"></i>&nbsp;&nbsp;Назад</a>
+    {% if single_url %}
+    <iframe title="{{ work.title|default:work.name }}" src="{{ single_url }}" width="1920" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock;" frameborder="0" allowfullscreen></iframe>
+    {% endif %}
+    <style>
+    .videos-grid{
+        display:grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+        gap:16px;
+        margin-bottom: 40px;
+    }
+
+    .video-item{
+        width:100%;
+        position:relative;
+        background:#000;
+        border-radius:10px;
+        overflow:hidden;
+    }
+
+    /* Соотношения сторон */
+    .video-item.landscape { aspect-ratio: 16/9; }
+    .video-item.portrait  { aspect-ratio: 9/16; grid-row: span 2; }
+
+    main .work .video-item iframe, .video-item button, .video-item img {
+        display: block; width: 100%; height: 100%; border: 0; margin: 0;
+    }
+    .video-item [hidden], .video-item iframe[data-src]:not([src]) { display: none !important; }
+    .video-item button { cursor: pointer; background: black; }
+    .video-item img { object-fit: cover; }
+    </style>
+    {% if videos %}
+    <div class="videos-grid">
+    {% for v, url in videos %}
+        <div class="video-item {{ v.orientation }}">
+            {% if v.preview %}
+            <button type="button" hidden aria-label="Открыть видео {{ v.title|default:forloop.counter }}">
+                <img loading="lazy" src="{{ v.preview|optimized:800 }}" alt="">
+            </button>
+            {% endif %}
+            <iframe title="{{ v.title|default:work.name }} — {{ forloop.counter }}" loading="lazy"
+                {% if v.preview %}data-src="{{ url }}"{% else %}src="{{ url }}"{% endif %}
+                allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+            {% if v.preview %}<noscript><a href="{{ url }}">Смотреть видео</a></noscript>{% endif %}
+        </div>
+    {% endfor %}
+    </div>
+    <script>
+    document.querySelectorAll('.video-item button').forEach(button => {
+        const frame = button.nextElementSibling;
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            frame.src = frame.dataset.src;
+            button.remove();
+            frame.focus();
+        });
+    });
+    </script>
+    {% endif %}
+
+    <h2>{{ work.title|default:work.name }}</h2>
+    <pre>{{ work.description }}</pre>
+    {% if highlights %}
+    <!-- Swiper styles -->
+    <style>
+        .swiper {
+            width: 100%;
+        }
+
+        .swiper-slide img {
+            display: block;
+            width: 100%;
+            object-fit: contain;
+        }
+
+        .swiper-slide {
+            width: 25%;
+            user-select: none;
+        }
+
+        .swiper-pagination-bullet {
+            background-color: rgb(255, 196, 103);
+        }
+    </style>
+    <!-- Swiper -->
+    <div class="swiper mySwiper">
+        <div id="lightgallery" class="swiper-wrapper">
+            {% for highlight in highlights %}
+            <a href="{{ highlight.photo.url }}" class="swiper-slide">
+                <img src="{{ highlight.photo|optimized:640 }}" loading="lazy" alt="Кадр {{ forloop.counter }} — {{ work.title|default:work.name }}">
+            </a>
+            {% endfor %}
+        </div>
+        <div class="swiper-pagination"></div>
+        <div class="swiper-button-prev"></div>
+        <div class="swiper-button-next"></div>
+    </div>
+    <!-- Swiper -->
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <!-- Initialize Swiper -->
+    <script>
+    var swiper = new Swiper(".mySwiper", {
+        slidesPerView: "auto",
+        spaceBetween: 30,
+        pagination: {
+            el: ".swiper-pagination",
+            clickable: true,
+        },
+        navigation: {
+            nextEl: '.swiper-button-next',
+            prevEl: '.swiper-button-prev',
+        },
+    });
+    </script>
+    <!-- lightGallery -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lightgallery/2.8.1/lightgallery.min.js" integrity="sha512-n82wdm8yNoOCDS7jsP6OEe12S0GHQV7jGSwj5V2tcNY/KM3z+oSDraUN3Hjf3EgOS9HWa4s3DmSSM2Z9anVVRQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lightgallery/2.8.1/plugins/thumbnail/lg-thumbnail.min.js" integrity="sha512-JJ6kXdrz+7LlX78Nb0TttHqmOXaRmfmzrL1Z1W33cILbfhCK6/4IdDdi9COOfeggOWJTbqVoNiC/j9fLCJGLlw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lightgallery/2.8.1/plugins/zoom/lg-zoom.min.js" integrity="sha512-/nVDv6BV2iCSxA44tgJLUgxmURDKfoUYdpLah0Hz8s3rpWBMHeiSzrr7bplsMBf+mF2L//RXX2q/SE6B0UhCRA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- Initialize lightGallery -->
+    <script>
+    lightGallery(document.getElementById('lightgallery'), {
+        plugins: [lgZoom, lgThumbnail],
+        mode: 'lg-fade',
+        thumbnail: true,
+        preload: 0,
+        speed: 500,
+    });
+    </script>
+    <style>
+    .lg-inner {
+        display: flex !important;
+    }
+    .lg-outer .lg-thumb-item.active,
+    .lg-outer .lg-thumb-item:hover {
+        border-color: rgb(255, 196, 103) !important;
+    }
+    .swiper-button-prev,
+    .swiper-button-next {
+        margin-top: -20px !important;
+        color: rgb(255, 196, 103) !important;
+    }
+    </style>
+    {% endif %}
+</section>
+{% endblock %}
