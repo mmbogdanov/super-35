@@ -8,6 +8,9 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from PIL import Image
 
+from django.forms import inlineformset_factory
+
+from .admin import GridFormSet, optimize_uploads
 from .models import Config, Highlights, ShowReels, Videos, Works
 from .templatetags.portfolio import optimized
 from .utils.images import build_variant
@@ -90,6 +93,63 @@ class PortfolioTests(TestCase):
             self.assertEqual(Path(field.path).read_bytes(), original)
 
 
+class GridTests(TestCase):
+    def setUp(self):
+        self.work = Works.objects.create(name="mix", more_videos=True, url="https://vimeo.com/23")
+
+    def formset(self, *items):
+        factory = inlineformset_factory(Works, Videos, formset=GridFormSet, fields="__all__")
+        data = {"videos-TOTAL_FORMS": len(items), "videos-INITIAL_FORMS": 0}
+        for i, overrides in enumerate(items):
+            fields = dict(url=f"https://vimeo.com/{i}", orientation="landscape", order=i,
+                          visible=True, grid_width=1, grid_height=0)
+            fields.update(overrides)
+            data.update({f"videos-{i}-{key}": val for key, val in fields.items()})
+        return factory(data, instance=self.work)
+
+    def test_overlap(self):
+        fs = self.formset(dict(grid_row=1, grid_column=1, orientation="portrait"),
+                          dict(grid_row=3, grid_column=1))
+        self.assertFalse(fs.is_valid())
+        self.assertIn("пересекаются", str(fs.non_form_errors()))
+
+    def test_invalid_bounds(self):
+        for item in [dict(grid_row=2), dict(grid_column=2),
+                     dict(grid_column=3, grid_row=1, grid_width=2), dict(grid_width=4)]:
+            self.assertFalse(self.formset(item).is_valid())
+
+    def test_visibility_and_layout(self):
+        fs = self.formset(dict(grid_column=1, grid_row=2, grid_width=2, grid_height=3),
+                          dict(grid_column=1, grid_row=2, visible=False), dict(order=-1))
+        self.assertTrue(fs.is_valid(), fs.errors)
+        fs.save()
+        with self.assertNumQueries(3):
+            response = self.client.get("/mix/")
+        self.assertNotContains(response, "/video/1")
+        self.assertContains(response, "--w:2;--h:3;--x:1;--y:2")
+        self.assertEqual([v.order for v, url in response.context["videos"]], [-1, 0])
+        self.work.videos.update(visible=False)
+        self.assertNotContains(self.client.get("/mix/"), "<iframe")
+
+    def test_single_mode(self):
+        self.work.more_videos = False
+        self.work.save()
+        Videos.objects.create(work=self.work, url="https://vimeo.com/34")
+        response = self.client.get("/mix/")
+        self.assertContains(response, "/video/23")
+        self.assertNotContains(response, "/video/34")
+
+    def test_preview_after_commit(self):
+        from types import SimpleNamespace
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            video = Videos(work=self.work, preview="test.png")
+            Image.new("RGB", (20, 10)).save(video.preview.path)
+            with self.captureOnCommitCallbacks(execute=True):
+                optimize_uploads(SimpleNamespace(instance=video, changed_data=["preview"]))
+                self.assertEqual(optimized(video.preview, 800), video.preview.url)
+            self.assertTrue(optimized(video.preview, 800).endswith(".webp"))
+
+
 class VideoTests(SimpleTestCase):
     def test_embed_urls(self):
         for url in ["https://youtube.com/watch?v=abc", "https://youtube.com/shorts/abc"]:
@@ -98,5 +158,5 @@ class VideoTests(SimpleTestCase):
         self.assertEqual(get_embed_url(vk), vk)
         self.assertEqual(get_embed_url("https://vimeo.com/42/private", showreel=True),
                          "https://player.vimeo.com/video/42?h=private&autoplay=1&muted=1&loop=1")
-        for value in ["javascript:void(0)", "/relative", None, "https://["]:
+        for value in ["javascript:void(0)", "/relative", None, "https://[", "https://a:bad/video", "https://user@domain.test/"]:
             self.assertEqual(get_embed_url(value), "")

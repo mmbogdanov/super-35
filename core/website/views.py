@@ -19,13 +19,13 @@ def work(request, name):
     item = get_object_or_404(Works, pk=name)
     videos = []
     if item.more_videos:
-        for video in item.videos.order_by("order", "pk"):
+        for video in item.videos.filter(visible=True).order_by("order", "pk"):
             url = video.embed_url()
             if url:
                 videos.append((video, url))
     return render(request, "work.html", {
         "work": item,
-        "single_url": "" if videos else get_embed_url(item.url),
+        "single_url": "" if item.more_videos else get_embed_url(item.url),
         "videos": videos,
         "highlights": Highlights.objects.filter(work=item).order_by("-created_at", "-pk"),
     })

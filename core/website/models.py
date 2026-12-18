@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.core.validators import MaxValueValidator, MinValueValidator
 from .utils.video import get_embed_url
 
 
@@ -14,7 +15,11 @@ class Works(models.Model):
     created_at = models.DateTimeField('Дата добавления', auto_now_add=True)
     is_pinned = models.BooleanField('Закрепить сверху', default=False, db_index=True)
     order = models.PositiveIntegerField(default=0, db_index=True)
-    more_videos = models.BooleanField('Много видео', default=False)
+    more_videos = models.BooleanField('Показывать сетку видео', default=False,
+        help_text="При выключении используется основная ссылка. Состав сетки сохраняется.")
+    grid_columns = models.PositiveSmallIntegerField("Колонки", choices=[(i, str(i)) for i in range(1, 6)], default=3, db_default=3)
+    mobile_columns = models.PositiveSmallIntegerField("Колонки на телефоне", choices=[(1, "1"), (2, "2")], default=1, db_default=1)
+    grid_gap = models.PositiveSmallIntegerField("Отступ, пикс.", default=16, db_default=16, validators=[MaxValueValidator(48)])
 
     def clean(self):
         super().clean()
@@ -49,6 +54,16 @@ class Videos(models.Model):
         null=True
     )
     order = models.IntegerField('Порядок вывода', default=0)
+    visible = models.BooleanField("Показывать", default=True, db_default=True)
+    grid_column = models.PositiveSmallIntegerField("Колонка", blank=True, null=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    grid_row = models.PositiveSmallIntegerField("Строка", blank=True, null=True, validators=[MinValueValidator(1), MaxValueValidator(50)])
+    grid_width = models.PositiveSmallIntegerField("Ширина", choices=[(i, str(i)) for i in range(1, 6)], default=1, db_default=1)
+    grid_height = models.PositiveSmallIntegerField("Высота", default=0, db_default=0,
+        choices=[(0, "По формату")] + [(i, str(i)) for i in range(1, 9)])
+
+    @property
+    def rows(self):
+        return self.grid_height or self.grid_width * (3 if self.orientation == "portrait" else 1)
 
     def __str__(self):
         return self.title or self.url

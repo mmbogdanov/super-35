@@ -45,6 +45,10 @@ class Command(BaseCommand):
             if response.status_code != 200:
                 raise CommandError(f"{url}: HTTP {response.status_code}")
             parser.feed(response.content.decode())
+        # Assets only referenced by the authenticated editor are absent from public HTML.
+        parser.urls.update(settings.STATIC_URL + name for name in (
+            "styles/video-grid.css", "styles/grid-editor.css", "js/grid-editor.js",
+        ))
         checked = 0
         for url in parser.urls:
             path = unquote(urlsplit(url).path)

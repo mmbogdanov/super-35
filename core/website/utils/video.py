@@ -7,6 +7,8 @@ def get_embed_url(url, *, showreel=False):
         return ""
     try:
         parts = urlsplit(url.strip())
+        if parts.username is not None or parts.port == 0 or any(c.isspace() for c in parts.netloc):
+            return ""
         host = re.sub(r"^www\.", "", parts.hostname or "")
     except ValueError:
         return ""
